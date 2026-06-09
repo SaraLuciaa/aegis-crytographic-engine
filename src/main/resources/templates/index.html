@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIS // Escudo Criptográfico Web</title>
+    <!-- Google Fonts: Inter and Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#040712',
+                            card: 'rgba(10, 15, 30, 0.7)',
+                            border: 'rgba(99, 102, 241, 0.15)',
+                            primary: '#6366F1', // Indigo
+                            secondary: '#A855F7', // Purple
+                            accent: '#10B981', // Emerald
+                            danger: '#EF4444', // Red
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #03050d;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.18) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.15) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .glass {
+            backdrop-filter: blur(16px);
+            background-color: rgba(9, 13, 26, 0.75);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glow-indigo:hover {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.35);
+        }
+
+        .glow-purple:hover {
+            box-shadow: 0 0 25px rgba(168, 85, 247, 0.35);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="font-sans text-gray-200 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Top Glow Header -->
+    <header class="w-full max-w-7xl mx-auto px-6 py-6 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <!-- Logo Icon -->
+            <div
+                class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyber-primary to-cyber-secondary flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                    </path>
+                </svg>
+            </div>
+            <div>
+                <h1
+                    class="text-2xl font-bold font-outfit tracking-wider bg-gradient-to-r from-white via-gray-100 to-indigo-300 bg-clip-text text-transparent">
+                    AEGIS</h1>
+                <p class="text-[10px] tracking-[0.2em] uppercase text-indigo-400 font-medium">Cryptographic Engine</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-4xl mx-auto px-4 py-8 flex-grow flex flex-col justify-center items-center z-10">
+
+        <!-- Alerts Block -->
+        <div th:if="${error}" id="alert-error"
+            class="w-full max-w-lg mb-6 transform translate-y-0 transition-all duration-300">
+            <div
+                class="p-4 rounded-xl border border-red-500/30 bg-red-950/40 text-red-200 flex items-start gap-3 shadow-lg backdrop-blur-md">
+                <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                    </path>
+                </svg>
+                <div class="flex-grow">
+                    <h4 class="font-semibold text-sm">Alerta de Seguridad</h4>
+                    <p class="text-xs text-red-300/90 mt-1" th:text="${error}"></p>
+                </div>
+                <button onclick="document.getElementById('alert-error').remove()"
+                    class="text-red-400 hover:text-red-200 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div th:if="${success}" id="alert-success"
+            class="w-full max-w-lg mb-6 transform translate-y-0 transition-all duration-300">
+            <div
+                class="p-4 rounded-xl border border-cyber-accent/30 bg-emerald-950/40 text-emerald-200 flex items-start gap-3 shadow-lg backdrop-blur-md">
+                <svg class="w-5 h-5 text-cyber-accent shrink-0 mt-0.5" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                    </path>
+                </svg>
+                <div class="flex-grow">
+                    <h4 class="font-semibold text-sm">Operación Exitosa</h4>
+                    <p class="text-xs text-emerald-300/90 mt-1" th:text="${success}"></p>
+                </div>
+                <button onclick="document.getElementById('alert-success').remove()"
+                    class="text-cyber-accent hover:text-emerald-200 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Glassmorphism Card -->
+        <div class="w-full glass rounded-3xl p-6 md:p-8 flex flex-col transition-all duration-300">
+
+            <!-- Custom Navigation Tabs -->
+            <div class="flex bg-gray-950/50 p-1.5 rounded-2xl mb-8 border border-white/5 relative">
+                <!-- Tab Encrypt -->
+                <button id="btn-encrypt-tab" onclick="switchTab('encrypt')"
+                    class="flex-1 py-3 px-4 rounded-xl text-sm font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 text-white bg-indigo-500/25 border border-indigo-500/20 shadow-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                        </path>
+                    </svg>
+                    Cifrar Archivo
+                </button>
+                <!-- Tab Decrypt -->
+                <button id="btn-decrypt-tab" onclick="switchTab('decrypt')"
+                    class="flex-1 py-3 px-4 rounded-xl text-sm font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Descifrar Archivo
+                </button>
+            </div>
+
+            <!-- ENCRYPT FORM SECTION -->
+            <section id="section-encrypt" class="space-y-6 block">
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold font-outfit text-white">Encriptación de Archivos de Alta Seguridad</h2>
+                    <p class="text-xs text-gray-400 mt-1">
+                        Cifra cualquier tipo de archivo usando <strong>AES-GCM-256</strong>. La clave simétrica se
+                        derivará en memoria mediante <strong>PBKDF2</strong>.
+                    </p>
+                </div>
+
+                <form th:action="@{/encrypt}" method="post" enctype="multipart/form-data" class="space-y-6"
+                    onsubmit="showLoading('encrypt')">
+                    <!-- Dropzone -->
+                    <div class="relative">
+                        <div id="dropzone-encrypt"
+                            class="border-2 border-dashed border-indigo-500/30 hover:border-indigo-500/60 rounded-2xl p-8 text-center cursor-pointer transition-all duration-300 bg-indigo-950/5 flex flex-col items-center justify-center gap-3"
+                            onclick="triggerInput('file-encrypt')">
+                            <!-- Icon -->
+                            <div
+                                class="w-12 h-12 rounded-full bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12">
+                                    </path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-300">Arrastra tu archivo aquí o <span
+                                        class="text-indigo-400 underline hover:text-indigo-300">búscalo
+                                        localmente</span></p>
+                                <p class="text-xs text-gray-500 mt-1">Cualquier formato de archivo, máx. 50MB</p>
+                            </div>
+                            <span id="file-info-encrypt"
+                                class="hidden text-xs bg-indigo-500/10 text-indigo-300 py-1.5 px-3 rounded-lg border border-indigo-500/20 font-medium"></span>
+                        </div>
+                        <input type="file" id="file-encrypt" name="file" class="hidden" required
+                            onchange="handleFileSelected('encrypt')">
+                    </div>
+
+                    <!-- Password Field -->
+                    <div class="space-y-2">
+                        <label for="password-encrypt"
+                            class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Contraseña de
+                            Derivación</label>
+                        <div class="relative rounded-xl shadow-sm">
+                            <div
+                                class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-500">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                    </path>
+                                </svg>
+                            </div>
+                            <input type="password" id="password-encrypt" name="password" required
+                                class="block w-full pl-10 pr-10 py-3 bg-gray-950/60 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 text-sm text-white placeholder-gray-600 transition-all"
+                                placeholder="Escribe una contraseña robusta para generar el Salt/Clave">
+                            <button type="button" onclick="togglePasswordVisibility('password-encrypt', this)"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-300 transition-colors">
+                                <svg class="w-5 h-5 eye-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
+                                    </path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="btn-submit-encrypt"
+                        class="w-full py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white rounded-xl font-semibold text-sm tracking-wide transition-all duration-300 shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 glow-indigo">
+                        <span>Generar Flujo Cifrado y Descargar</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                    </button>
+                </form>
+            </section>
+
+            <!-- DECRYPT FORM SECTION -->
+            <section id="section-decrypt" class="space-y-6 hidden">
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold font-outfit text-white">Descifrado y Validación de Integridad</h2>
+                    <p class="text-xs text-gray-400 mt-1">
+                        Carga tu archivo <strong>.enc</strong>, extrae el Salt/IV, deriva la clave y valida el hash
+                        <strong>SHA-256</strong> empaquetado para asegurar que no haya manipulación.
+                    </p>
+                </div>
+
+                <form th:action="@{/decrypt}" method="post" enctype="multipart/form-data" class="space-y-6"
+                    onsubmit="showLoading('decrypt')">
+                    <!-- Dropzone -->
+                    <div class="relative">
+                        <div id="dropzone-decrypt"
+                            class="border-2 border-dashed border-purple-500/30 hover:border-purple-500/60 rounded-2xl p-8 text-center cursor-pointer transition-all duration-300 bg-purple-950/5 flex flex-col items-center justify-center gap-3"
+                            onclick="triggerInput('file-decrypt')">
+                            <!-- Icon -->
+                            <div
+                                class="w-12 h-12 rounded-full bg-purple-500/10 text-purple-400 flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                    </path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-300">Arrastra tu archivo cifrado (.enc) o <span
+                                        class="text-purple-400 underline hover:text-purple-300">búscalo
+                                        localmente</span></p>
+                                <p class="text-xs text-gray-500 mt-1">Sólo archivos previamente cifrados, máx. 50MB</p>
+                            </div>
+                            <span id="file-info-decrypt"
+                                class="hidden text-xs bg-purple-500/10 text-purple-300 py-1.5 px-3 rounded-lg border border-purple-500/20 font-medium"></span>
+                        </div>
+                        <input type="file" id="file-decrypt" name="file" class="hidden" required accept=".enc"
+                            onchange="handleFileSelected('decrypt')">
+                    </div>
+
+                    <!-- Password Field -->
+                    <div class="space-y-2">
+                        <label for="password-decrypt"
+                            class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Contraseña de
+                            Descifrado</label>
+                        <div class="relative rounded-xl shadow-sm">
+                            <div
+                                class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-500">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                    </path>
+                                </svg>
+                            </div>
+                            <input type="password" id="password-decrypt" name="password" required
+                                class="block w-full pl-10 pr-10 py-3 bg-gray-950/60 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 text-sm text-white placeholder-gray-600 transition-all"
+                                placeholder="Escribe la contraseña asignada durante el cifrado">
+                            <button type="button" onclick="togglePasswordVisibility('password-decrypt', this)"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-300 transition-colors">
+                                <svg class="w-5 h-5 eye-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
+                                    </path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="btn-submit-decrypt"
+                        class="w-full py-4 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white rounded-xl font-semibold text-sm tracking-wide transition-all duration-300 shadow-lg shadow-purple-600/20 flex items-center justify-center gap-2 glow-purple">
+                        <span>Verificar Integridad y Descifrar</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z">
+                            </path>
+                        </svg>
+                    </button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <!-- Interactive Logic Scripts -->
+    <script>
+        // Switch between tabs
+        function switchTab(tab) {
+            const btnEncrypt = document.getElementById('btn-encrypt-tab');
+            const btnDecrypt = document.getElementById('btn-decrypt-tab');
+            const secEncrypt = document.getElementById('section-encrypt');
+            const secDecrypt = document.getElementById('section-decrypt');
+
+            if (tab === 'encrypt') {
+                // Style Active Encrypt
+                btnEncrypt.className = "flex-1 py-3 px-4 rounded-xl text-sm font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 text-white bg-indigo-500/25 border border-indigo-500/20 shadow-lg";
+                // Style Inactive Decrypt
+                btnDecrypt.className = "flex-1 py-3 px-4 rounded-xl text-sm font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 text-gray-400 hover:text-white hover:bg-white/5";
+
+                // Show/Hide Sections
+                secEncrypt.classList.remove('hidden');
+                secDecrypt.classList.add('hidden');
+            } else {
+                // Style Active Decrypt
+                btnDecrypt.className = "flex-1 py-3 px-4 rounded-xl text-sm font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 text-white bg-purple-500/25 border border-purple-500/20 shadow-lg";
+                // Style Inactive Encrypt
+                btnEncrypt.className = "flex-1 py-3 px-4 rounded-xl text-sm font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 text-gray-400 hover:text-white hover:bg-white/5";
+
+                // Show/Hide Sections
+                secDecrypt.classList.remove('hidden');
+                secEncrypt.classList.add('hidden');
+            }
+        }
+
+        // Trigger input file click
+        function triggerInput(id) {
+            document.getElementById(id).click();
+        }
+
+        // Display selected file info
+        function handleFileSelected(mode) {
+            const fileInput = document.getElementById('file-' + mode);
+            const fileInfo = document.getElementById('file-info-' + mode);
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+                fileInfo.textContent = `Archivo: ${file.name} (${sizeInMB} MB)`;
+                fileInfo.classList.remove('hidden');
+            } else {
+                fileInfo.classList.add('hidden');
+            }
+        }
+
+        // Toggle password show/hide
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('.eye-icon');
+
+            if (input.type === "password") {
+                input.type = "text";
+                // Modify icon to eye-off
+                icon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"></path>
+                `;
+            } else {
+                input.type = "password";
+                // Modify icon to eye
+                icon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                `;
+            }
+        }
+
+        // Drag and drop setup
+        ['encrypt', 'decrypt'].forEach(mode => {
+            const dropzone = document.getElementById(`dropzone-${mode}`);
+            const input = document.getElementById(`file-${mode}`);
+
+            if (dropzone && input) {
+                // Prevent defaults
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    dropzone.addEventListener(eventName, preventDefaults, false);
+                });
+
+                function preventDefaults(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+
+                // Visual cues
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    dropzone.addEventListener(eventName, () => {
+                        dropzone.classList.add(mode === 'encrypt' ? 'border-indigo-400' : 'border-purple-400');
+                        dropzone.classList.add('bg-indigo-950/20');
+                    }, false);
+                });
+
+                ['dragleave', 'drop'].forEach(eventName => {
+                    dropzone.addEventListener(eventName, () => {
+                        dropzone.classList.remove(mode === 'encrypt' ? 'border-indigo-400' : 'border-purple-400');
+                        dropzone.classList.remove('bg-indigo-950/20');
+                    }, false);
+                });
+
+                // Handle drop
+                dropzone.addEventListener('drop', (e) => {
+                    const dt = e.dataTransfer;
+                    const files = dt.files;
+                    input.files = files;
+                    handleFileSelected(mode);
+                }, false);
+            }
+        });
+
+        // Show processing state in submit button
+        function showLoading(mode) {
+            const btn = document.getElementById(`btn-submit-${mode}`);
+            const textSpan = btn.querySelector('span');
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+            textSpan.textContent = mode === 'encrypt' ? 'Cifrando datos...' : 'Descifrando & Verificando...';
+
+            // Re-enable after 5s (in case the browser is just saving the file download and not reloading the page)
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+                textSpan.textContent = mode === 'encrypt' ? 'Generar Flujo Cifrado y Descargar' : 'Verificar Integridad y Descifrar';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>
