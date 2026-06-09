@@ -1,14 +1,13 @@
-# AEGIS // Motor Monolítico de Cifrado y Validación de Integridad
+# AEGIS 
 
-### Proyecto Final de Seguridad de la Información
+Este repositorio contiene el código fuente de **AEGIS**, un motor monolítico web desarrollado en **Java (Spring Boot)** y **Thymeleaf** para el cifrado, descifrado y validación de integridad de archivos. 
+
 *   **Curso:** Ciberseguridad
 *   **Docente:** Juan Manuel Madrid
 *   **Autoras:**
     *   Sara Lucía Díaz Puerta
     *   Mariana Agudelo
     *   Natalia Vargas
-
-Este repositorio contiene el código fuente de **AEGIS**, un motor monolítico web desarrollado en **Java (Spring Boot)** y **Thymeleaf** para el cifrado, descifrado y validación de integridad de archivos. 
 
 ---
 
@@ -122,10 +121,7 @@ Siga estos pasos para inicializar el servidor:
     ```bash
     mvn spring-boot:run
     ```
-    *Nota: Si generas el Wrapper de Maven en tu repositorio, puedes utilizar `./mvnw spring-boot:run` (Linux/macOS) o `.\mvnw.cmd spring-boot:run` (Windows).*
-
 3.  **Acceso desde el navegador:**
-    Abra su navegador de preferencia y visite:
     [http://localhost:8085](http://localhost:8085)
 
 ---
@@ -133,13 +129,11 @@ Siga estos pasos para inicializar el servidor:
 ## 4. Informe del Proyecto
 
 ### Metodología de Pruebas
-La corrección algorítmica y la seguridad del sistema se validaron bajo dos enfoques:
-1.  **Vectores de Prueba de Estándares:** Se utilizaron vectores de prueba de referencia del NIST (e.g., FIPS 197 para AES y SP 800-38D para GCM) mediante un test en crudo (`DESTest.java`) para asegurar la correcta respuesta de la JCA en el entorno local.
-2.  **Pruebas Unitarias Integradas:** Implementación de JUnit 5 en [CryptoServiceTest.java](./src/test/java/com/aegis/CryptoServiceTest.java) para simular diferentes escenarios de ataque:
-    *   **Roundtrip Test:** Cifrado y descifrado correcto de flujos de texto plano.
-    *   **Password Attack:** Simulación de un intento de descifrado con una clave inválida (debe fallar la verificación GCM y lanzar `CryptographicException`).
-    *   **Bit-Flipping Attack (Ciphertext):** Modificación física de los bytes cifrados en tránsito (debe fallar la autenticación GCM).
-    *   **Hash Tampering Attack (Metadata):** Modificación del Hash SHA-256 en la cabecera del archivo empaquetado (debe ser detectado por `MessageDigest.isEqual` y lanzar `IntegrityViolationException`).
+La corrección y la seguridad del sistema se validaron mediante pruebas unitarias e integración automatizadas con JUnit 5 en [CryptoServiceTest.java](./src/test/java/com/aegis/CryptoServiceTest.java), simulando diferentes escenarios de uso y vectores de ataque comunes en el desarrollo web:
+*   **Prueba de Ciclo Completo (Round-Trip):** Comprobación de que cualquier archivo plano sea cifrado, empaquetado, desempaquetado y descifrado correctamente, recuperando la información original sin ninguna alteración bit a bit.
+*   **Simulación de Ataque por Fuerza Bruta / Diccionario (Contraseña Incorrecta):** Verificación de que el intento de descifrado con una contraseña errónea falle inmediatamente a nivel de cifrador autenticado (lanzando `CryptographicException` debido al fallo del tag de autenticación GCM) sin llegar a procesar o exponer los datos.
+*   **Simulación de Ataque por Modificación de Criptograma (Bit-Flipping):** Alteración física deliberada de los bytes del texto cifrado para constatar que el modo AES/GCM detecta la falta de integridad a nivel criptográfico y detiene la ejecución.
+*   **Simulación de Ataque por Alteración de Metadatos:** Modificación directa del hash SHA-256 original almacenado dentro de la cabecera empaquetada. Se valida que el sistema descifra el contenido pero detecta la alteración en el chequeo de integridad post-descifrado usando `MessageDigest.isEqual()`, abortando la descarga y lanzando una `IntegrityViolationException` explícita.
 
 ### Dificultades Técnicas Encontradas
 *   **Manipulación de Flujos Binarios (Streams) frente a Respuestas HTTP:**
