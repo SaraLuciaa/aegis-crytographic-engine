@@ -12,9 +12,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.Map;
 
 @Controller
 public class CryptoController {
@@ -34,17 +36,13 @@ public class CryptoController {
     @PostMapping("/encrypt")
     public ResponseEntity<?> encryptFile(
             @RequestParam("file") MultipartFile file,
-            @RequestParam("password") String password,
-            RedirectAttributes redirectAttributes) {
+            @RequestParam("password") String password) {
 
         if (file.isEmpty()) {
-            redirectAttributes.addFlashAttribute("error", "Por favor seleccione un archivo válido para cifrar.");
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("Por favor seleccione un archivo válido para cifrar.");
         }
-
         if (password == null || password.isEmpty()) {
-            redirectAttributes.addFlashAttribute("error", "La contraseña de cifrado no puede estar vacía.");
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("La contraseña de cifrado no puede estar vacía.");
         }
 
         char[] passwordChars = password.toCharArray();
@@ -53,7 +51,8 @@ public class CryptoController {
             byte[] encryptedBytes = cryptoService.encrypt(fileBytes, passwordChars);
 
             String originalName = file.getOriginalFilename();
-            String outputName = (originalName != null ? originalName : "archivo") + ".enc";
+            String safeName = sanitizeFilename(originalName != null ? originalName : "archivo");
+            String outputName = safeName + ".enc";
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + outputName + "\"")
@@ -61,8 +60,7 @@ public class CryptoController {
                     .body(encryptedBytes);
 
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error crítico durante el cifrado: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("Error crítico durante el cifrado: " + e.getMessage());
         } finally {
             Arrays.fill(passwordChars, '\0');
         }
@@ -71,17 +69,13 @@ public class CryptoController {
     @PostMapping("/decrypt")
     public ResponseEntity<?> decryptFile(
             @RequestParam("file") MultipartFile file,
-            @RequestParam("password") String password,
-            RedirectAttributes redirectAttributes) {
+            @RequestParam("password") String password) {
 
         if (file.isEmpty()) {
-            redirectAttributes.addFlashAttribute("error", "Por favor seleccione un archivo .enc para descifrar.");
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("Por favor seleccione un archivo .enc para descifrar.");
         }
-
         if (password == null || password.isEmpty()) {
-            redirectAttributes.addFlashAttribute("error", "La contraseña de descifrado no puede estar vacía.");
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("La contraseña de descifrado no puede estar vacía.");
         }
 
         char[] passwordChars = password.toCharArray();
@@ -89,30 +83,45 @@ public class CryptoController {
             byte[] fileBytes = file.getBytes();
             byte[] decryptedBytes = cryptoService.decrypt(fileBytes, passwordChars);
 
+            String hashHex = HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(decryptedBytes));
+
             String originalName = file.getOriginalFilename();
             String outputName;
             if (originalName != null && originalName.endsWith(".enc")) {
-                outputName = originalName.substring(0, originalName.length() - 4);
+                outputName = sanitizeFilename(originalName.substring(0, originalName.length() - 4));
             } else {
-                outputName = "decrypted_" + (originalName != null ? originalName : "archivo");
+                outputName = "decrypted_" + sanitizeFilename(originalName != null ? originalName : "archivo");
             }
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + outputName + "\"")
+                    .header("X-SHA256-Hash", hashHex)
                     .contentType(MediaType.APPLICATION_OCTET_STREAM)
                     .body(decryptedBytes);
 
         } catch (CryptoService.IntegrityViolationException e) {
-            redirectAttributes.addFlashAttribute("error", "Violación de Integridad: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("Violación de Integridad: " + e.getMessage(), HttpStatus.UNPROCESSABLE_ENTITY);
         } catch (CryptoService.CryptographicException e) {
-            redirectAttributes.addFlashAttribute("error", "Error de Criptografía: Contraseña incorrecta o archivo de origen manipulado.");
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("Contraseña incorrecta o archivo de origen manipulado.", HttpStatus.UNPROCESSABLE_ENTITY);
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error inesperado durante el descifrado: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build();
+            return errorResponse("Error inesperado durante el descifrado: " + e.getMessage());
         } finally {
             Arrays.fill(passwordChars, '\0');
         }
+    }
+
+    private static ResponseEntity<Map<String, String>> errorResponse(String message) {
+        return errorResponse(message, HttpStatus.BAD_REQUEST);
+    }
+
+    private static ResponseEntity<Map<String, String>> errorResponse(String message, HttpStatus status) {
+        return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("error", message));
+    }
+
+    private static String sanitizeFilename(String filename) {
+        return filename.replaceAll("[\"\\\\/:*?<>|\\r\\n\t]", "_");
     }
 }
