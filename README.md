@@ -19,61 +19,35 @@ El proyecto está diseñado bajo un modelo de arquitectura monolítica limpia co
 sequenceDiagram
     autonumber
     actor Usuario
-    participant FE as Frontend (index.html)
+    participant FE as Frontend
     participant Ctrl as CryptoController
     participant Serv as CryptoService
-    participant JCA as JCA (Java Cryptography Architecture)
 
-    %% Flow 1: Encryption
-    rect rgb(15, 23, 42)
-        Note over Usuario, JCA: Escenario 1: Cifrado y Empaquetamiento
-        Usuario->>FE: Carga archivo original y contraseña
-        Usuario->>FE: Clic en "Cifrar Archivo"
-        FE->>Ctrl: HTTP POST /encrypt (MultipartFile + Contraseña)
-        Ctrl->>Serv: encrypt(fileBytes, password)
-        activate Serv
-        Serv->>JCA: Generar Salt (16 bytes) e IV (12 bytes) con SecureRandom
-        Serv->>JCA: Calcular Hash SHA-256 del original con MessageDigest
-        Serv->>JCA: Derivar Clave AES-256 usando PBKDF2 (100k iteraciones)
-        Serv->>JCA: Cifrar archivo original con AES-GCM-256
-        Serv->>Serv: Empaquetar: [Salt(16)] + [IV(12)] + [Hash(32)] + [Ciphertext]
-        Serv-->>Ctrl: byte[] (Flujo binario empaquetado)
-        deactivate Serv
-        Ctrl-->>FE: HTTP 200 (Attachment: archivo.enc)
-        FE-->>Usuario: Descarga automática de archivo cifrado
-    end
+    %% Escenario 1: Cifrado
+    Note over Usuario, Serv: Escenario 1: Cifrado y Empaquetamiento
+    Usuario->>FE: Sube archivo original y contraseña
+    FE->>Ctrl: HTTP POST /encrypt
+    Ctrl->>Serv: encrypt(fileBytes, password)
+    Note over Serv: 1. Genera Salt e IV aleatorios<br/>2. Calcula SHA-256 del original<br/>3. Deriva clave AES (PBKDF2)<br/>4. Cifra con AES-GCM-256<br/>5. Empaqueta cabecera y criptograma
+    Serv-->>Ctrl: Flujo binario (.enc)
+    Ctrl-->>FE: HTTP 200 (Attachment: archivo.enc)
+    FE-->>Usuario: Descarga automática del archivo cifrado
 
-    %% Flow 2: Decryption
-    rect rgb(30, 27, 46)
-        Note over Usuario, JCA: Escenario 2: Descifrado y Validación
-        Usuario->>FE: Carga archivo.enc y contraseña
-        Usuario->>FE: Clic en "Descifrar Archivo"
-        FE->>Ctrl: HTTP POST /decrypt (MultipartFile + Contraseña)
-        Ctrl->>Serv: decrypt(packagedBytes, password)
-        activate Serv
-        Serv->>Serv: Desempaquetar cabecera (Salt, IV, Hash original y Ciphertext)
-        Serv->>JCA: Derivar Clave AES-256 usando Salt extraído y PBKDF2
-        Serv->>JCA: Descifrar Ciphertext con AES-GCM-256 e IV extraído
-        
-        alt Fallo en autenticación GCM (Clave incorrecta o datos alterados)
-            JCA-->>Serv: Lanzar AEADBadTagException / CryptographicException
-            Serv-->>Ctrl: Lanzar CryptographicException
-            Ctrl-->>FE: HTTP Redirect / con Flash Error
-            FE-->>Usuario: Muestra banner "Alerta de Seguridad"
-        else Descifrado Exitoso de AES
-            Serv->>JCA: Calcular Hash SHA-256 de los bytes descifrados
-            Serv->>JCA: Comparar hash recién calculado contra el original (MessageDigest.isEqual)
-            alt Validación de SHA-256 Falla (Integridad violada)
-                Serv-->>Ctrl: Lanzar IntegrityViolationException
-                Ctrl-->>FE: HTTP Redirect / con Flash Error
-                FE-->>Usuario: Muestra banner "Error de Integridad"
-            else Validación de SHA-256 Exitosa
-                Serv-->>Ctrl: byte[] (Bytes originales descifrados)
-                deactivate Serv
-                Ctrl-->>FE: HTTP 200 (Attachment: archivo_descifrado)
-                FE-->>Usuario: Descarga automática de archivo original limpio
-            end
-        end
+    %% Escenario 2: Descifrado
+    Note over Usuario, Serv: Escenario 2: Descifrado y Validación de Integridad
+    Usuario->>FE: Sube archivo .enc y contraseña
+    FE->>Ctrl: HTTP POST /decrypt
+    Ctrl->>Serv: decrypt(packagedBytes, password)
+    Note over Serv: 1. Desempaqueta cabecera (Salt, IV, Hash original)<br/>2. Deriva clave AES con el Salt extraído<br/>3. Descifra criptograma con AES-GCM<br/>4. Valida integridad recalculando el SHA-256
+    
+    alt Todo correcto
+        Serv-->>Ctrl: Bytes del archivo original
+        Ctrl-->>FE: HTTP 200 (Attachment: archivo_descifrado)
+        FE-->>Usuario: Descarga automática del archivo original
+    else Error (Contraseña incorrecta o datos manipulados)
+        Serv-->>Ctrl: Lanza CryptographicException
+        Ctrl-->>FE: Redirección con Flash Error (Banner de alerta)
+        FE-->>Usuario: Muestra banner "Alerta de Seguridad"
     end
 ```
 
